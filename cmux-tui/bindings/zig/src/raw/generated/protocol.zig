@@ -7,7 +7,7 @@ const client_runtime = @import("../client.zig");
 
 pub const schema_version: u16 = 2;
 pub const mux_protocol: u16 = 12;
-pub const ir_sha256 = "e36fafb2ce1a616e5734761cd2e6761fc809fb67e42d9cd6d9f8ee0829e4a6a7";
+pub const ir_sha256 = "31857c19f539bcb0d060207d41727b715da851fd16c269feaa43d31e05d8b4bd";
 
 pub const ActivitySnapshot = struct {
     attached_clients: u32,
@@ -7049,6 +7049,7 @@ pub fn listClients(client: anytype, request: ListClientsRequest) !wire.Decoded(L
 
 pub const ListNotificationsRequest = struct {
     limit: wire.Field(u64) = .absent,
+    since: wire.Field([]const u8) = .absent,
 };
 
 pub const ListNotificationsResult = JsonValue;
@@ -7061,6 +7062,9 @@ pub fn listNotifications(client: anytype, request: ListNotificationsRequest) !wi
             .authority = "control",
             .since = 12,
             .capability = "notification-ack-v1",
+            .fields = &.{
+                .{ .name = "since", .since = 12, .capability = "notification-ledger-delta-v1" },
+            },
         },
         request,
     );

@@ -1,5 +1,5 @@
 // This file is generated. Do not edit by hand.
-// cmux-tui mux protocol 12, IR e36fafb2ce1a616e5734761cd2e6761fc809fb67e42d9cd6d9f8ee0829e4a6a7.
+// cmux-tui mux protocol 12, IR 31857c19f539bcb0d060207d41727b715da851fd16c269feaa43d31e05d8b4bd.
 // The emitter owns this layout so generation is independent of the installed rustfmt.
 
 use super::metadata::*;
@@ -2100,6 +2100,8 @@ pub type ListClientsResult = Vec<T::ClientInfo>;
 pub struct ListNotificationsRequest {
     #[serde(default, skip_serializing_if = "Optional::is_missing")]
     pub limit: Optional<u64>,
+    #[serde(default, skip_serializing_if = "Optional::is_missing")]
+    pub since: Optional<String>,
 }
 
 #[rustfmt::skip]
@@ -5095,6 +5097,10 @@ impl CmuxClient {
     }
 
     pub fn list_notifications(&mut self, request: ListNotificationsRequest) -> Result<ListNotificationsResult> {
+        if !request.since.is_missing() {
+            self.require_protocol_field("list-notifications", 12)?;
+            self.require_capability_field("list-notifications", "notification-ledger-delta-v1")?;
+        }
         self.execute(&LIST_NOTIFICATIONS_METADATA, &request)
     }
 
