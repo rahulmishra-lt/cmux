@@ -39,8 +39,15 @@ final class CloudTeamSectionView: NSView {
     private(set) var shown: Shown
     private(set) var filters: [CloudTeamFilterButton] = []
     private(set) var rows: [CloudTeamSessionRowView] = []
+    /// What the section did, for its count tests: row views made, rows configured, row frames set.
+    struct Counts: Equatable {
+        var rowViewsMade = 0
+        var rowConfigures = 0
+        var rowFrames = 0
+    }
+    private(set) var counts = Counts()
     private let placeholder = NSTextField(wrappingLabelWithString: "")
-    private let scroll = OverlayScrollView()
+    let scroll = OverlayScrollView()
     private let list = CloudTeamRowList()
 
     init(store: CloudTeamSessionStore, colors: CloudTeamColors, actions: CloudTeamSessionRowView.Actions) {
@@ -97,11 +104,13 @@ final class CloudTeamSectionView: NSView {
         }
         while rows.count < next.sessions.count {
             let row = CloudTeamSessionRowView(actions: actions)
+            counts.rowViewsMade += 1
             list.addSubview(row)
             rows.append(row)
         }
         for (row, session) in zip(rows, next.sessions) {
             row.configure(session, members: next.members, colors: colors)
+            counts.rowConfigures += 1
         }
         needsLayout = true
     }
@@ -149,7 +158,8 @@ final class CloudTeamSectionView: NSView {
         let width = scroll.contentSize.width
         list.frame = NSRect(x: 0, y: 0, width: width, height: Self.rowHeight * CGFloat(rows.count))
         for (index, row) in rows.enumerated() {
-            row.frame = NSRect(x: 0, y: Self.rowHeight * CGFloat(index), width: width, height: Self.rowHeight)
+            let frame = NSRect(x: 0, y: Self.rowHeight * CGFloat(index), width: width, height: Self.rowHeight)
+            if row.frame != frame { row.frame = frame; counts.rowFrames += 1 }
         }
     }
 }
