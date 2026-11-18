@@ -1,0 +1,50 @@
+name: ab tui-artifacts harness
+
+# CI A/B harness (not for merge): the shipped fat-LTO aarch64-apple-darwin leg (built on Linux,
+# the slowest of the three) of cmux-tui-build-package.yml, one leg per arm to keep the Blacksmith
+# footprint small. A = the feat-cmux-next version (called by SHA), B = the patched one, each pair
+# on the same real feat-cmux-next commit at once. Pair 0 (the oldest commit) warms B's disk;
+# pairs 1-8 (newer commits, 2-20 h of feat-cmux-next later) then run two pairs at a time, so every
+# B leg starts from a disk built from an older tree (a conservative B).
+
+on:
+  push:
+    branches: ["ab/tui-artifacts-harness"]
+
+permissions: {}
+
+jobs:
+  warmup:
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/ab-tui-artifacts-pair.yml
+    with:
+      idx: "0"
+      ref: 52c3806ac662f9f15d81fca9eb51051648d40821
+
+  pair:
+    needs: warmup
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - { idx: "1", ref: 2954cbf3f5d41f068ff46d1c110cbf0d9f0e8c25 }
+          - { idx: "2", ref: ff92c0dab3f216db3e9c931ce9419c487012f52c }
+          - { idx: "3", ref: c3eb1920f8766396cb4fc9ed0f88a18c674dca3d }
+          - { idx: "4", ref: a57602bad720f73a29c3adaf4b967c35f3136798 }
+          - { idx: "5", ref: 96b7b7e7c41dfdea03c1d7b6ab130d5855208e24 }
+          - { idx: "6", ref: f46ceff7142efc728499be47266b157a63acb0d4 }
+          - { idx: "7", ref: 0882f95f74aadcefc868d8c38860d6d07e194633 }
+          - { idx: "8", ref: 5c2f13a01d898686ef18d95ccc00d476ae2dabcc }
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/ab-tui-artifacts-pair.yml
+    with:
+      idx: ${{ matrix.idx }}
+      ref: ${{ matrix.ref }}

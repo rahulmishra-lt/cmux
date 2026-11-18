@@ -1,0 +1,79 @@
+name: ab tui-artifacts pair
+
+on:
+  workflow_call:
+    inputs:
+      idx:
+        required: true
+        type: string
+      ref:
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  a:
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: manaflow-ai/cmux/.github/workflows/cmux-tui-build-package.yml@c4aa483d2f4ed572f49974d9aa1e365ff86d14cb
+    with:
+      version: 0.0.0-r2.sha-${{ inputs.ref }}
+      package_npm: false
+      package_pypi: false
+      include_windows: false
+      target_set: macos-arm64
+      lto: fat
+      darwin_builder: linux
+      checkout_ref: ${{ inputs.ref }}
+      artifact_prefix: ab-a-${{ inputs.idx }}-
+
+  b:
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/cmux-tui-build-package.yml
+    with:
+      version: 0.0.0-r2.sha-${{ inputs.ref }}
+      package_npm: false
+      package_pypi: false
+      include_windows: false
+      target_set: macos-arm64
+      lto: fat
+      darwin_builder: linux
+      checkout_ref: ${{ inputs.ref }}
+      artifact_prefix: ab-b-${{ inputs.idx }}-
+
+  hashes:
+    needs: [a, b]
+    # always(): the artifact list is the test-ID set, so it is read even after a cancel.
+    if: ${{ always() }}
+    runs-on: ${{ fromJSON(vars.RUNNER_POOLS).linux_4 }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: ab-*-${{ inputs.idx }}-*
+          path: ab
+      - name: Hash every built file
+        shell: bash
+        run: |
+          set -uo pipefail
+          nm=$(command -v llvm-nm || ls /usr/bin/llvm-nm-* 2>/dev/null | sort -V | tail -1 || true)
+          echo "nm: ${nm:-none}"
+          cd ab
+          find . -type f | sort | while read -r f; do
+            arm=$(echo "$f" | cut -d/ -f2 | cut -d- -f2)
+            name=$(basename "$f")
+            sha=$(sha256sum "$f" | cut -c1-64)
+            sym=none
+            if [[ -n "$nm" ]]; then
+              sym=$("$nm" --defined-only --format=just-symbols "$f" 2>/dev/null | sort -u | sha256sum | cut -c1-16)
+            fi
+            echo "AB_HASH idx=${{ inputs.idx }} arm=$arm file=$name sha256=$sha symbols=$sym size=$(stat -c %s "$f")"
+          done
