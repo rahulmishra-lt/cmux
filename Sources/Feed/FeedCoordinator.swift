@@ -310,7 +310,7 @@ final class FeedCoordinator: @unchecked Sendable {
             }
         }
 
-        guard let registration = waiterRegistry.register(requestID: requestId, event: event) else {
+        guard let registration = waiterRegistry.register(requestID: requestId, event: event, humanOnly: Self.humanOnlyRequests.contains(requestId)) else {
             return IngestBlockingOutcome(result: .unavailable, authoritativeEvent: nil)
         }
         if !registration.isOwner { return awaitRegisteredDecision(registration, until: deliveryDeadline) }

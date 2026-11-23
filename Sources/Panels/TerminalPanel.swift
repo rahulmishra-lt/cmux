@@ -33,8 +33,7 @@ final class TerminalPanel: Panel, ObservableObject {
     func restoreExplicitInputState(_ state: Bool) {
         hasReceivedExplicitInput = state
     }
-    var fontSizePanelTransfer:
-        WorkspaceTerminalFontSizePanelTransfer?
+    var fontSizePanelTransfer: WorkspaceTerminalFontSizePanelTransfer?
 
     /// The workspace ID this panel belongs to
     private(set) var workspaceId: UUID
@@ -108,6 +107,7 @@ final class TerminalPanel: Panel, ObservableObject {
     /// Set when an agent woken from hibernation did not come back; drives
     /// `AgentWakeFailureBanner`.
     @Published var agentWakeFailure: AgentWakeFailure?
+    @Published var statusStrip: SurfaceStatusStrip.Model?
     /// Set by the owning workspace while `agentWakeFailure` is shown.
     var onRequestAgentWakeRetry: (() -> Void)?
     var onDismissAgentWakeFailure: (() -> Void)?

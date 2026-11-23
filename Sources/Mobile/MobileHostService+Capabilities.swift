@@ -231,6 +231,9 @@ extension MobileHostService {
             // with `feed.changed` revision invalidations. iOS shows the Feed
             // tab's live content only against hosts that advertise this.
             "feed.v1",
+            // `feed.push` honours `_human_only`: the socket reply verbs refuse
+            // such a request, so only a person at the UI can answer it.
+            "feed.human_only.v1",
             "notification.badge.v1",
             "notification.dismiss.v1",
             "notification.feed.v1",

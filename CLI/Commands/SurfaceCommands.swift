@@ -168,6 +168,7 @@ struct SurfaceCommand: SharedLegacyFacadeCommand {
             SurfaceSizePolicyCommand.self,
             SurfaceSizeCountsCommand.self,
             SurfaceDisconnectParticipantCommand.self,
+            SurfaceStatusCommand.self,
         ],
         defaultSubcommand: SurfaceListCommand.self,
         helpNames: []
@@ -315,6 +316,32 @@ struct SurfaceDisconnectParticipantCommand: SharedLegacyFacadeCommand {
     @Argument var participant: String?
     @Argument(parsing: .allUnrecognized) var arguments: [String] = []
     static let configuration = CommandConfiguration(commandName: "disconnect-participant", helpNames: [])
+}
+
+/// `surface status set|clear` (`runSurfaceStatusCommand`): the harness status strip.
+struct SurfaceStatusCommand: SharedLegacyFacadeCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "status",
+        subcommands: [SurfaceStatusSetCommand.self, SurfaceStatusClearCommand.self],
+        helpNames: []
+    )
+}
+
+struct SurfaceStatusSetCommand: SharedLegacyFacadeCommand {
+    @OptionGroup var target: SurfaceResumeTargetOptions
+    // `.unconditional`: the texts are free-form and may start with a dash.
+    @Option(name: .customLong("tldr"), parsing: .unconditional) var tldr: String?
+    @Option(name: .customLong("stage"), parsing: .unconditional) var stage: String?
+    // A string, not Double: the legacy runner owns the number check.
+    @Option(name: .customLong("progress")) var progress: String?
+    @Argument(parsing: .allUnrecognized) var arguments: [String] = []
+    static let configuration = CommandConfiguration(commandName: "set", helpNames: [])
+}
+
+struct SurfaceStatusClearCommand: SharedLegacyFacadeCommand {
+    @OptionGroup var target: SurfaceResumeTargetOptions
+    @Argument(parsing: .allUnrecognized) var arguments: [String] = []
+    static let configuration = CommandConfiguration(commandName: "clear", helpNames: [])
 }
 
 /// `surface resume`. Named apart from `SurfaceResumeCommand`, which declares the

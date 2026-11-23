@@ -195,6 +195,24 @@ public protocol ControlSurfaceContext: AnyObject {
         surfaceID: UUID?
     ) -> ControlSurfaceTriggerFlashResolution
 
+    /// Stores or clears a terminal's status strip for `surface.status.set` /
+    /// `surface.status.clear`, without changing focus.
+    ///
+    /// - Parameters:
+    ///   - routing: The routing selectors.
+    ///   - surfaceID: The parsed `surface_id`, or `nil` (focused terminal only
+    ///     when the param was absent).
+    ///   - hasSurfaceIDParam: Whether a `surface_id` param was present at all;
+    ///     present-but-unresolved must error, not fall back to the focused one.
+    ///   - status: The status to show, or `nil` to clear it.
+    /// - Returns: The status resolution.
+    func controlSurfaceSetStatus(
+        routing: ControlRoutingSelectors,
+        surfaceID: UUID?,
+        hasSurfaceIDParam: Bool,
+        status: ControlSurfaceStatus?
+    ) -> ControlSurfaceStatusResolution
+
     /// The app-bundle-resolved localized terminal-input error strings, shared by
     /// terminal creation, `surface.send_text`, and `surface.send_key`. The app
     /// resolves each `String(localized:)` so the package never binds them to the

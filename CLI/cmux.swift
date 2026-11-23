@@ -11585,12 +11585,11 @@ struct CMUXCLI {
              "disconnect-participant", "disconnect-others":
             // Shared terminal sizing (docs/shared-terminal-sizing.md).
             try runSurfaceSizingCommand(
-                subcommand: subcommand,
-                rest: Array(commandArgs.dropFirst()),
-                client: client,
-                jsonOutput: jsonOutput,
-                windowOverride: windowOverride
+                subcommand: subcommand, rest: Array(commandArgs.dropFirst()),
+                client: client, jsonOutput: jsonOutput, windowOverride: windowOverride
             )
+        case "status":
+            try runSurfaceStatusCommand(rest: Array(commandArgs.dropFirst()), client: client, jsonOutput: jsonOutput, idFormat: idFormat, windowOverride: windowOverride)
         case "ls", "list", "tree", "catalog", "open", "project", "new-terminal", "new", "new-display":
             // The surface catalog: terminals, screens and browsers on This Mac and every
             // cloud machine, and one open path for all of them (`surface.project`).
@@ -22751,6 +22750,7 @@ struct CMUXCLI {
                    cmux surface size-to-me|disconnect-others [--surface <id|ref|index>]
                    cmux surface size-counts <true|false|auto> [--participant <id>] [--surface <id|ref|index>]
                    cmux surface disconnect-participant <participant-id> [--surface <id|ref|index>]
+                   cmux surface status <set [--tldr <text>] [--stage <text>] [--progress <0..1>] | clear> [--surface <id|ref|index>]
 
             ls / open / new-terminal / new-display: the surface catalog. Terminals, VNC screens and browsers
             on This Mac and on every cloud machine are resources (`<machine>/<kind>/<key>`,
@@ -23445,6 +23445,7 @@ struct CMUXCLI {
         case "sidebar":
             return String(localized: "cli.sidebar.usage", defaultValue: """
             Usage: cmux sidebar <templates|try|new|validate|reload|select|open> [name|--all] [--json]
+                   cmux sidebar data <set <key> <json|-> | clear <key>>
             Validate, reload, select, or open custom sidebars from ~/.config/cmux/sidebars.
             Commands:
               templates [--json] List the curated built-in templates
@@ -24233,11 +24234,9 @@ struct CMUXCLI {
 
         switch action {
         case "templates", "try", "new":
-            try runSidebarTemplateCommand(
-                commandArgs: [action] + remaining,
-                inheritedJSONOutput: jsonOutput
-            )
-            return
+            return try runSidebarTemplateCommand(commandArgs: [action] + remaining, inheritedJSONOutput: jsonOutput)
+        case "data":
+            return try runSidebarDataCommand(rest: remaining, client: client, jsonOutput: jsonOutput)
 
         case "validate", "reload":
             guard remaining.count <= 1 else {

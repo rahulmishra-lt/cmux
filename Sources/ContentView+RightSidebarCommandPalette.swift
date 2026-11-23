@@ -329,7 +329,7 @@ extension ContentView {
             totalUnreadCount: totalUnreadCount,
             now: now
         )
-        return CustomSidebarDataContextBuilder().dataContext(for: snapshot)
+        return HostSidebarData.shared.merged(into: CustomSidebarDataContextBuilder().dataContext(for: snapshot))
     }
 
 }

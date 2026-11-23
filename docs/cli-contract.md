@@ -519,6 +519,15 @@ VM subcommands:
 | `vm handoff <id>` | Print a short attach handoff block. |
 | `vm promote-template <id>` | Promote the VM into a reusable template. |
 
+Surface status strip (`surface status`):
+
+| Command | Contract |
+| --- | --- |
+| `surface status set [--tldr <text>] [--stage <text>] [--progress <0..1>] [--workspace <id\|ref\|index>] [--surface <id\|ref\|index>] [--window <id\|ref\|index>]` | Show a thin strip above the selected terminal with a one-line summary, a lifecycle stage and a completion bar (`surface.status.set {surface_id?, tldr?, stage?, progress?}`). Needs at least one of the three; each call replaces the whole status, so a field left out is removed. The summary is cut at 200 characters and the stage at 40; `--progress` is clamped to 0–1 and a non-number is rejected. Does not change focus. Not saved across an app restart: the caller sets it again. |
+| `surface status clear [--workspace <id\|ref\|index>] [--surface <id\|ref\|index>] [--window <id\|ref\|index>]` | Remove the strip (`surface.status.clear {surface_id?}`). |
+
+The selectors default to the caller's `CMUX_SURFACE_ID`, like `surface resume`.
+
 Surface resume bindings (`surface resume` and `surface-resume`):
 
 | Command | Contract |
@@ -845,6 +854,8 @@ Custom sidebar commands:
 | `sidebar reload [name]` | Validate all custom sidebars, then request a reload for every valid one. |
 | `sidebar select <name>` | Validate and activate one custom sidebar in the sidebar picker. |
 | `sidebar open <name>` | Validate and open one custom sidebar as a normal Bonsplit pane tab, preferring the right-side split from the focused surface. |
+| `sidebar data set <key> <json\|->` | Push a JSON value that custom sidebars read as `data.<key>` (`sidebar.data.set {key, json}`); `-` reads the JSON from stdin. The key is `[a-z][a-z0-9_]{0,31}`, the value at most 256 KB, and at most 32 keys are held. Built-in keys win. Not saved across an app restart. |
+| `sidebar data clear <key>` | Remove a pushed value (`sidebar.data.clear {key}`). |
 
 Docs topics:
 

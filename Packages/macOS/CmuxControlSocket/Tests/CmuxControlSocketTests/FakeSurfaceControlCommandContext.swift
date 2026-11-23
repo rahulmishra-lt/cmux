@@ -41,6 +41,20 @@ final class FakeSurfaceControlCommandContext: ControlCommandContext {
         stateRawValue: String
     )?
 
+    var status: ControlSurfaceStatus?
+    var statusCalls = 0
+
+    func controlSurfaceSetStatus(
+        routing: ControlRoutingSelectors,
+        surfaceID: UUID?,
+        hasSurfaceIDParam: Bool,
+        status: ControlSurfaceStatus?
+    ) -> ControlSurfaceStatusResolution {
+        statusCalls += 1
+        self.status = status
+        return .tabManagerUnavailable
+    }
+
     func controlWindowSummaries() -> [ControlWindowSummary] { [] }
     func controlResolveCurrentWindow(routing: ControlRoutingSelectors) -> ControlCurrentWindowResolution {
         .tabManagerUnavailable

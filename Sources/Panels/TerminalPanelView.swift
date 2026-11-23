@@ -94,6 +94,7 @@ struct TerminalPanelView: View {
         @Bindable var textBoxState = panel.textBoxState
 
         return VStack(spacing: 0) {
+            if let statusStrip = panel.statusStrip { SurfaceStatusStrip(model: statusStrip) }
             if let wakeFailure = panel.agentWakeFailure {
                 AgentWakeFailureBanner(
                     failure: wakeFailure,

@@ -409,6 +409,17 @@ with:
 - `clock` — `{ time ("HH:mm:ss"), hour, minute, second, weekday, epoch }`. The
   sidebar re-renders about once a second, so clocks/countdowns and workspace
   changes are live.
+- Pushed keys — any other key is one an external tool pushed with
+  `cmux sidebar data set <key> <json|->` (socket: `sidebar.data.set {key, json}`),
+  for example `cmux sidebar data set harness '{"sessions":[{"name":"api","stage":"review"}]}'`,
+  read as `data.harness()` in a `.js` sidebar or `harness` in a Swift one. The
+  key is `[a-z][a-z0-9_]{0,31}`, the value is any JSON up to 256 KB, and at most
+  32 keys are held. A built-in key always wins, so a push cannot replace
+  `workspaces` or `clock`. `cmux sidebar data clear <key>` removes it; a cleared
+  or never-pushed key reads as `null`/`undefined`, so guard it
+  (`data.harness()?.sessions ?? []`). Pushed values show on the next refresh
+  (about a second) and are not saved across an app restart: the tool sets them
+  again.
 
 Optional fields are omitted when the workspace doesn't have them, so guard with
 `if let b = w.branch { ... }` or `w.pr != nil ? ... : ...` rather than assuming

@@ -1860,11 +1860,11 @@ class TerminalController {
                 )
             )
         case "feed.permission.reply":
-            return v2Result(id: request.id, v2FeedPermissionReply(params: request.params))
+            return v2Result(id: request.id, v2FeedSocketReply(params: request.params, v2FeedPermissionReply(params:)))
         case "feed.question.reply":
-            return v2Result(id: request.id, v2FeedQuestionReply(params: request.params))
+            return v2Result(id: request.id, v2FeedSocketReply(params: request.params, v2FeedQuestionReply(params:)))
         case "feed.exit_plan.reply":
-            return v2Result(id: request.id, v2FeedExitPlanReply(params: request.params))
+            return v2Result(id: request.id, v2FeedSocketReply(params: request.params, v2FeedExitPlanReply(params:)))
         case "agent.hook.enqueue":
             // Relay provenance survives only after the ingress gate authorized
             // the owner workspace and surface selectors.
@@ -3530,6 +3530,8 @@ class TerminalController {
         // Feed (workstream): feed.jump/feed.list handled by ControlCommandCoordinator.
         case "sidebar.custom.open":
             return v2Result(id: id, self.v2CustomSidebarOpen(params: params))
+        case "sidebar.data.set", "sidebar.data.clear":
+            return v2Result(id: id, self.v2SidebarData(method: method, params: params))
 
         // Surfaces / input: surface.list/current/focus/split/respawn/create/close/move/
         // reorder handled by ControlCommandCoordinator (surface.move forwards to the
@@ -6823,11 +6825,9 @@ class TerminalController {
             )
         }
 
-        return v2IngestFeedEvent(
-            event,
-            waitTimeout: waitTimeout,
-            automationOrigin: automationOrigin
-        )
+        return v2FeedPushAwaitingHuman(params: params, event: event, waitTimeout: waitTimeout) {
+            v2IngestFeedEvent(event, waitTimeout: waitTimeout, automationOrigin: automationOrigin)
+        }
     }
 
     nonisolated func v2ApplyIMessageModeSideEffects(for event: WorkstreamEvent) {

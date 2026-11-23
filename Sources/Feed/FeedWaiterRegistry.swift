@@ -34,16 +34,30 @@ final class FeedWaiterRegistry: Sendable {
         var target: FeedAttentionTarget?
         var replyStored = false
         var cleanupClaimed = false
+        /// Set when any hook asked for a human answer (`_human_only`), and kept for the
+        /// request's whole life: a duplicate push that joins without the flag, or the
+        /// asking hook timing out first, must not make the request socket-answerable.
+        var humanOnly = false
     }
     private let groups = OSAllocatedUnfairLock(initialState: [String: Group]())
 
-    func register(requestID: String, event: WorkstreamEvent) -> Registration? {
+    /// True while a socket `feed.*.reply` handler runs on this thread. `resolve`
+    /// reads it under the group lock, so the human-only check and the decision
+    /// are one step and every reply entry point fails closed.
+    @TaskLocal static var replyIsFromSocket = false
+
+    func isHumanOnly(_ requestID: String) -> Bool { groups.withLock { $0[requestID]?.humanOnly ?? false } }
+
+    func register(requestID: String, event: WorkstreamEvent, humanOnly: Bool = false) -> Registration? {
         let token = UUID()
         let semaphore = DispatchSemaphore(value: 0)
         return groups.withLock { groups in
             let existing = groups[requestID]
             if let existing, !Self.matches(existing.event, event) { return nil }
+            // A human-only ask must not inherit a decision made before it asked.
+            if humanOnly, let existing, existing.decision != nil, !existing.humanOnly { return nil }
             var group = existing ?? Group(id: UUID(), event: event)
+            group.humanOnly = group.humanOnly || humanOnly
             group.subscribers[token] = semaphore
             groups[requestID] = group
             if group.terminalResult != nil || (group.itemID != nil && group.decision != nil) { semaphore.signal() }
@@ -101,6 +115,7 @@ final class FeedWaiterRegistry: Sendable {
     func resolve(requestID: String, decision: WorkstreamDecision) -> Reply? {
         groups.withLock { groups in
             guard var group = groups[requestID], group.decision == nil, group.terminalResult == nil else { return nil }
+            if group.humanOnly && Self.replyIsFromSocket { return nil }
             group.decision = decision
             let reply = Reply(requestID: requestID, groupID: group.id, event: group.event, target: group.target)
             group.target = nil

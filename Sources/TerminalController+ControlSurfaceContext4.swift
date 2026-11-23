@@ -291,3 +291,63 @@ extension TerminalController {
         return nil
     }
 }
+
+extension TerminalController {
+    // MARK: - status strip
+
+    /// Resolves the terminal like `surface.clear_history` does, but never
+    /// focuses or reveals it: a harness updates status in the background.
+    func controlSurfaceSetStatus(
+        routing: ControlRoutingSelectors,
+        surfaceID: UUID?,
+        hasSurfaceIDParam: Bool,
+        status: ControlSurfaceStatus?
+    ) -> ControlSurfaceStatusResolution {
+        guard let tabManager = resolveTabManager(routing: routing) else {
+            return .tabManagerUnavailable
+        }
+        let model = status.map {
+            SurfaceStatusStrip.Model(tldr: $0.tldr, stage: $0.stage, progress: $0.progress)
+        }
+        if let dock = windowDockForRouting(routing, tabManager: tabManager) {
+            let target = terminalPanel(
+                in: dock,
+                explicitSurfaceID: surfaceID,
+                hasSurfaceIDParam: hasSurfaceIDParam,
+                routing: routing
+            )
+            if target.invalidSurfaceID { return .surfaceNotFoundForID }
+            guard let dockSurfaceID = target.surfaceID else { return .noFocusedSurface }
+            guard let panel = target.terminalPanel else { return .surfaceNotTerminal(dockSurfaceID) }
+            // On main because it resolves a live panel; an unchanged status must not re-render it.
+            if panel.statusStrip != model { panel.statusStrip = model }
+            return .updated(
+                windowID: dockResultWindowId(for: dock, tabManager: tabManager),
+                workspaceID: dock.workspaceId,
+                surfaceID: dockSurfaceID
+            )
+        }
+        guard let workspace = resolveSurfaceWorkspace(routing: routing, tabManager: tabManager) else {
+            return .workspaceNotFound
+        }
+        if hasSurfaceIDParam, surfaceID == nil { return .surfaceNotFoundForID }
+        let target: (surfaceID: UUID, panel: TerminalPanel)
+        if let surfaceID {
+            guard let explicit = workspace.controlTerminalTarget(for: surfaceID) else {
+                return .surfaceNotTerminal(surfaceID)
+            }
+            target = explicit
+        } else {
+            guard let focused = workspace.controlDefaultTerminalTarget(paneID: routing.paneID) else {
+                return .noFocusedSurface
+            }
+            target = focused
+        }
+        if target.panel.statusStrip != model { target.panel.statusStrip = model }
+        return .updated(
+            windowID: v2ResolveWindowId(tabManager: tabManager),
+            workspaceID: workspace.id,
+            surfaceID: target.surfaceID
+        )
+    }
+}

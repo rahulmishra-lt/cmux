@@ -143,6 +143,10 @@ final class JSSidebarEngine {
         for (key, value) in dataContext where lastData[key] != value {
             runtime.updateData(key: key, value: value)
         }
+        // A key the host dropped (`sidebar.data.clear`) reads as null, not its last value.
+        for key in lastData.keys where dataContext[key] == nil {
+            runtime.updateData(key: key, value: .null)
+        }
         lastData = dataContext
     }
 }

@@ -47,6 +47,8 @@ Agents pipe their hook events into `cmux hooks feed --source <agent>`. The bridg
 
 When you click Allow / Deny / Submit (either in Feed or in the notification's inline action buttons), `feed.permission.reply` / `feed.question.reply` / `feed.exit_plan.reply` delivers the decision back through `FeedCoordinator`, which wakes the hook. The hook emits the agent's expected decision JSON on stdout and the agent proceeds.
 
+A caller that must not be answered by another socket client (the agent that asked, a script, a custom sidebar) adds `"_human_only": true` to its blocking `feed.push`. While that request waits, the three `feed.*.reply` socket verbs refuse its `request_id` with the error `human_only`; only the Feed sidebar, the notification's action buttons and a paired phone can answer it. `cmux feed tui` replies over the socket, so it cannot answer these requests. The mark stays on the request for its whole life, also when another push of the same event joins it without the flag or the asking hook times out first. A `_human_only` that is not a boolean, or that comes without a request id, is refused with `invalid_params`; on a push that does not wait (`wait_timeout_seconds` 0) there is no request to answer and the flag has no effect. A socket client can still end the wait without a decision (a later event from the same agent supersedes it), so the caller must treat anything other than `status: resolved` as not approved. Hosts that support this advertise `feed.human_only.v1`.
+
 All events (actionable and telemetry) are appended to `~/.cmuxterm/workstream.jsonl` for audit. Memory holds the most recent 2000 items in a ring; older items remain available in the JSONL audit log.
 
 The reconnectable [events stream](events.md) also publishes Feed and agent-hook

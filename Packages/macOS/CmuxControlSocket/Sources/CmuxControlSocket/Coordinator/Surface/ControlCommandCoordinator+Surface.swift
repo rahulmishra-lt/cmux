@@ -63,12 +63,12 @@ extension ControlCommandCoordinator {
             return surfaceReportShellState(request.params)
         case "surface.ports_kick":
             return surfacePortsKick(request.params)
-        case "surface.clear_history":
-            return surfaceClearHistory(request.params)
+        case "surface.clear_history": return surfaceClearHistory(request.params)
         // `surface.read_text` runs on the socket-worker lane (issue #5757),
         // dispatched app-side, not through this @MainActor coordinator.
-        case "surface.trigger_flash":
-            return surfaceTriggerFlash(request.params)
+        case "surface.trigger_flash": return surfaceTriggerFlash(request.params)
+        case "surface.status.set": return surfaceStatusSet(request.params)
+        case "surface.status.clear": return surfaceStatusClear(request.params)
         case "debug.terminals":
             return debugTerminals(request.params)
         default:
